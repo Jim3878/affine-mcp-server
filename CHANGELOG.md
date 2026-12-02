@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - NineDay: `copy_docs_to_workspace` copies docs to another workspace, including edgeless content and images, and rewrites links between the copied docs to the new ids.
 - NineDay: `download_blob` and `copy_blob` download a blob or copy one between workspaces.
+- NineDay: `set_doc_mode` sets the editor mode a document opens in (`page` or `edgeless`) and returns `previousMode`.
 - NineDay: `list_workspace_members`, the `member` custom doc property type, and `member` database columns that accept ids, emails or names.
 - NineDay: `get_edgeless_canvas` and `list_surface_elements` return the doc cards on the canvas (`affine:embed-linked-doc`, `affine:embed-synced-doc`) with `xywh`, `pageId`, `style`, `scale` and `titleFontSize`.
 

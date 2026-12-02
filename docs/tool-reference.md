@@ -230,6 +230,7 @@ Inline page references use `{ "insert": " ", "attributes": { "reference": { "typ
 | `set_doc_property` | Set a document's custom property value by property id or name | Value validated per type (`checkbox` boolean, `number`, `date` `YYYY-MM-DD`, `text`, `member` array of user ids, emails, or unique names) |
 | `clear_doc_property` | Remove a custom property value from a document | |
 | `set_doc_journal` | Set or clear a document's native AFFiNE Journal date | Requires an existing, non-trashed document; accepts a calendar-valid `YYYY-MM-DD` date or `null` to clear |
+| `set_doc_mode` | Set the editor mode a document opens in (`page` or `edgeless`) | Writes AFFiNE's per-document primary mode; content is unchanged; returns `previousMode` |
 
 Use `set_doc_journal` with `workspaceId`, `docId`, and `date` to mark an existing document as a Journal entry. Changing `date` moves it to the new date in AFFiNE's Journals view; passing `null` removes only the native Journal assignment. Custom properties, including a custom property named "Journal", and creator metadata are preserved. Repeating an already applied date or clearing an absent date returns `updated: false` without writing.
 

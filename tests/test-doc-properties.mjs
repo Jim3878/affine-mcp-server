@@ -247,6 +247,13 @@ async function main() {
         assert.deepEqual(await nativeRecords(), original, "clearing journal must retain creator and custom properties");
         assert.deepEqual(await call("set_doc_journal", { workspaceId, docId, date: null }), { workspaceId, docId, date: null, updated: false });
         await readProperty(workspaceId, docId, customJournal.propertyId, entry => entry?.value === "2025-01-02", "custom Journal preserved after native journal changes");
+
+        // set_doc_mode writes only primaryMode and reports the previous value
+        assert.deepEqual(await call("set_doc_mode", { workspaceId, docId, mode: "edgeless" }), { workspaceId, docId, mode: "edgeless", previousMode: null, updated: true });
+        assert.deepEqual(await nativeRecords(), { ...original, [docId]: { ...original[docId], primaryMode: "edgeless" } }, "mode writes must preserve all unrelated fields and records");
+        assert.deepEqual(await call("set_doc_mode", { workspaceId, docId, mode: "edgeless" }), { workspaceId, docId, mode: "edgeless", previousMode: "edgeless", updated: false });
+        assert.deepEqual(await call("set_doc_mode", { workspaceId, docId, mode: "page" }), { workspaceId, docId, mode: "page", previousMode: "edgeless", updated: true });
+        await assert.rejects(call("set_doc_mode", { workspaceId, docId, mode: "canvas" }), /mode|enum|invalid/i);
       } finally { journalSocket.disconnect(); }
     }
 

@@ -411,6 +411,61 @@ export function registerPropertyTools(
   );
 
   // ---------------------------------------------------------------------------
+  // set_doc_mode (NineDay)
+  // ---------------------------------------------------------------------------
+  /** Set the editor mode a document opens in (AFFiNE's per-doc `primaryMode`). */
+  const setDocModeHandler = async (parsed: { workspaceId?: string; docId: string; mode: "page" | "edgeless" }) => {
+    const workspaceId = requireWorkspaceId(parsed.workspaceId);
+    const { endpoint, cookie, bearer } = await getCookieAndEndpoint();
+    const socket = await connectWorkspaceSocket(wsUrlFromGraphQLEndpoint(endpoint), cookie, bearer);
+    let propsDoc: Y.Doc | undefined;
+    try {
+      await joinWorkspace(socket, workspaceId);
+      await assertDocExists(socket, workspaceId, parsed.docId);
+      const guid = docPropertiesDocId(workspaceId);
+      const loaded = await loadSubdoc(socket, workspaceId, guid);
+      propsDoc = loaded.doc;
+      const record = propsDoc.getMap(parsed.docId);
+      const existingId = record.get("id");
+      if (existingId !== null && existingId !== undefined && existingId !== parsed.docId
+        && !(typeof existingId === "string" && !existingId.trim())) {
+        throw new Error(`Document ${parsed.docId} has a conflicting id property; it was preserved.`);
+      }
+      if (record.get(DELETED_FLAG) === true) {
+        throw new Error(`Document ${parsed.docId} has a deleted properties record; it was preserved.`);
+      }
+      const previous = record.get("primaryMode");
+      const previousMode = typeof previous === "string" && previous ? previous : null;
+      const updated = previousMode !== parsed.mode || existingId !== parsed.docId;
+      if (updated) {
+        propsDoc.transact(() => {
+          if (existingId !== parsed.docId) record.set("id", parsed.docId);
+          if (record.get("primaryMode") !== parsed.mode) record.set("primaryMode", parsed.mode);
+        });
+        await pushSubdoc(socket, workspaceId, guid, propsDoc, loaded.prevSV);
+      }
+      return text({ workspaceId, docId: parsed.docId, mode: parsed.mode, previousMode, updated });
+    } finally {
+      propsDoc?.destroy();
+      socket.disconnect();
+    }
+  };
+  server.registerTool(
+    "set_doc_mode",
+    {
+      title: "Set Document Default Mode",
+      description:
+        "Set the editor mode a document opens in: 'page' or 'edgeless' (AFFiNE's per-document primary mode). Use 'edgeless' after laying content out on the canvas so readers land on the canvas instead of the page view. Does not change document content; returns previousMode so it can be undone.",
+      inputSchema: {
+        workspaceId: WorkspaceId.optional(),
+        docId: DocId,
+        mode: z.enum(["page", "edgeless"]).describe("Mode the document opens in"),
+      },
+    },
+    setDocModeHandler as any
+  );
+
+  // ---------------------------------------------------------------------------
   // list_doc_properties
   // ---------------------------------------------------------------------------
   /** Handle `list_doc_properties`: definitions, decoded per-doc values, and orphan values. */
